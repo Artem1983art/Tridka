@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сокращатель ссылок</title>
+<meta name="description" content="Быстро сократите длинную ссылку: свой адрес, срок жизни, счётчик переходов и QR-код.">
+<style>
+:root{
+  --bg:#0f1220;--card:#171b2e;--card2:#1e2340;--text:#e9ecff;--muted:#8b93bd;
+  --accent:#6c7bff;--accent2:#a066ff;--ok:#38d39f;--err:#ff6b7d;--line:#2a3057;
+}
+@media (prefers-color-scheme: light){
+  :root{--bg:#f3f5ff;--card:#fff;--card2:#eef0ff;--text:#171a33;--muted:#667;--line:#dde1ff}
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);
+  background-image:radial-gradient(60rem 30rem at 80% -10%,rgba(108,123,255,.25),transparent),radial-gradient(40rem 25rem at -10% 10%,rgba(160,102,255,.18),transparent);}
+.wrap{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+header{text-align:center;margin:24px 0 28px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:28px;letter-spacing:-.5px}
+.logo i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-style:normal;font-size:20px}
+header p{color:var(--muted);margin:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;outline:none}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,123,255,.25)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+.alias{display:flex;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.alias span{padding:0 0 0 14px;color:var(--muted);font-size:14px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.alias input{border:0;background:transparent;box-shadow:none!important}
+button{cursor:pointer;border:0;border-radius:12px;font-size:16px;font-weight:700}
+.go{width:100%;margin-top:18px;padding:15px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));transition:.15s}
+.go:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:14px;font-size:14px;color:var(--err);min-height:1px}
+.result{display:none;margin-top:18px;padding:16px;border-radius:14px;background:var(--card2);border:1px solid var(--accent)}
+.result.show{display:block;animation:pop .25s ease}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.short{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.short a{flex:1;min-width:180px;font-size:20px;font-weight:800;color:var(--ok);text-decoration:none;word-break:break-all}
+.btn2{padding:10px 14px;background:var(--accent);color:#fff;font-size:14px}
+.btn3{padding:10px 14px;background:transparent;color:var(--text);border:1px solid var(--line);font-size:14px}
+.qr{margin-top:14px;text-align:center}
+.qr img{background:#fff;padding:8px;border-radius:12px;width:160px;height:160px}
+h2{font-size:18px;margin:32px 0 12px;display:flex;justify-content:space-between;align-items:center}
+h2 button{background:none;color:var(--muted);font-size:13px;font-weight:500}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.item .t{flex:1;min-width:0}
+.item .s{font-weight:700;color:var(--ok);text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .o{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clicks{font-size:13px;color:var(--muted);text-align:center;min-width:54px}
+.clicks b{display:block;font-size:18px;color:var(--text)}
+.empty{color:var(--muted);text-align:center;padding:18px;font-size:14px}
+.nf{text-align:center;padding:30px 10px}
+.nf h1{font-size:56px;margin:0}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i>🔗</i> Сокращатель</div>
+    <p>Превратите длинную ссылку в короткую за секунду</p>
+  </header>
+
+
+  <div class="card">
+    <form id="f">
+      <label for="url">Длинная ссылка</label>
+      <input id="url" type="text" inputmode="url" placeholder="https://example.com/очень/длинная/ссылка" autocomplete="off" required>
+
+      <div class="row">
+        <div>
+          <label for="alias">Свой адрес (необязательно)</label>
+          <div class="alias"><span id="pref"></span><input id="alias" placeholder="my-link" maxlength="32" autocomplete="off"></div>
+        </div>
+        <div>
+          <label for="days">Срок жизни</label>
+          <select id="days">
+            <option value="0">Бессрочно</option>
+            <option value="1">1 день</option>
+            <option value="7">7 дней</option>
+            <option value="30">30 дней</option>
+            <option value="365">1 год</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="go" id="go" type="submit">Сократить</button>
+      <div class="msg" id="msg"></div>
+    </form>
+
+    <div class="result" id="res">
+      <div class="short">
+        <a id="out" href="#" target="_blank" rel="noopener"></a>
+        <button class="btn2" id="copy" type="button">Копировать</button>
+        <button class="btn3" id="share" type="button" style="display:none">Поделиться</button>
+      </div>
+      <div class="qr"><img id="qr" alt="QR-код" width="160" height="160"></div>
+    </div>
+  </div>
+
+  <h2>Мои ссылки <button id="clear" type="button">Очистить список</button></h2>
+  <div id="list"></div>
+
+  <footer>Ссылки с вашего устройства сохраняются в этом браузере</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BASE = location.origin + '/';
+const KEY = 'shortener_history_v1';
+$('pref').textContent = BASE.replace(/^https?:\/\//, '');
+
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(0, 50))); } catch (e) {} };
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(body) {
+  const r = await fetch('/api/' + body.action, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({error: 'Ошибка сервера'}));
+  if (!r.ok) throw new Error(j.error || 'Ошибка');
+  return j;
+}
+
+async function copyText(t, btn) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); }
+  if (btn) { const o = btn.textContent; btn.textContent = 'Скопировано ✓'; setTimeout(() => btn.textContent = o, 1500); }
+}
+
+function render(clicks = {}) {
+  const h = load(), box = $('list');
+  $('clear').style.display = h.length ? '' : 'none';
+  if (!h.length) { box.innerHTML = '<div class="empty">Здесь появятся ваши ссылки</div>'; return; }
+  box.innerHTML = h.map((x, i) => `
+    <div class="item">
+      <div class="t"><a class="s" href="${esc(x.short)}" target="_blank" rel="noopener">${esc(x.short.replace(/^https?:\/\//, ''))}</a>
+      <div class="o" title="${esc(x.url)}">${esc(x.url)}</div></div>
+      <div class="clicks"><b>${clicks[x.code] ?? '–'}</b>кликов</div>
+      <button class="btn3" data-i="${i}">Копия</button>
+    </div>`).join('');
+  box.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => copyText(h[b.dataset.i].short, b));
+}
+
+async function refreshStats() {
+  const h = load(); if (!h.length) return;
+  try { const j = await api({action: 'stats', codes: h.map(x => x.code)}); render(j.clicks); } catch (e) {}
+}
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('msg').textContent = ''; $('res').classList.remove('show');
+  $('go').disabled = true; $('go').textContent = 'Сокращаю…';
+  try {
+    const url = $('url').value.trim();
+    const j = await api({action: 'create', url, alias: $('alias').value.trim(), days: +$('days').value});
+    $('out').href = j.short; $('out').textContent = j.short.replace(/^https?:\/\//, '');
+    $('qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=' + encodeURIComponent(j.short);
+    $('res').classList.add('show');
+    window.__short = j.short;
+    const h = load().filter(x => x.code !== j.code);
+    h.unshift({code: j.code, short: j.short, url: /^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : 'https://' + url});
+    save(h); render(); refreshStats();
+    $('alias').value = '';
+  } catch (err) { $('msg').textContent = err.message; }
+  $('go').disabled = false; $('go').textContent = 'Сократить';
+});
+
+$('copy').onclick = () => copyText(window.__short, $('copy'));
+if (navigator.share) { $('share').style.display = ''; $('share').onclick = () => navigator.share({url: window.__short}).catch(() => {}); }
+$('clear').onclick = () => { if (confirm('Очистить список на этом устройстве?')) { save([]); render(); } };
+
+render(); refreshStats();
+</script>
+</body>
+</html>
